@@ -269,6 +269,10 @@ type PlatformDashboardStats struct {
 
 // UsageLogFilters represents filters for usage log queries
 type UsageLogFilters struct {
+	// Full-admin log lookups only. External IDs have no local billing semantics.
+	NewAPIUserID    int64
+	NewAPIRequestID string
+
 	UserID    int64
 	APIKeyID  int64
 	AccountID int64

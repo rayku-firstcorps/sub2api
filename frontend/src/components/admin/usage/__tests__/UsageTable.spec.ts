@@ -1014,3 +1014,29 @@ describe('admin UsageTable deleted-user badge', () => {
     expect(wrapper.text()).toContain('active@test.com')
   })
 })
+
+describe('New API request attribution', () => {
+  it('shows the external identity separately from the billing user and omits it for direct calls', () => {
+    const row = {
+      user_id: 7, user: { id: 7, email: 'local@example.com' }, model: 'test',
+      actual_cost: 0, total_cost: 0, input_cost: 0, output_cost: 0,
+      rate_multiplier: 1, input_tokens: 1, output_tokens: 1,
+    }
+    const wrapper = mount(UsageTable, {
+      props: {
+        data: [
+          { ...row, request_id: 'local-1', new_api_user_id: 42, new_api_token_id: 86, new_api_request_id: 'external-123' },
+          { ...row, request_id: 'local-2' },
+        ],
+        loading: false,
+        columns: [{ key: 'user', label: 'User' }],
+      },
+      global: { stubs: { DataTable: DataTableStubWithUser, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    expect(wrapper.text()).toContain('local@example.com')
+    expect(wrapper.text()).toContain('New API #42')
+    expect(wrapper.text()).toContain('Token #86')
+    expect(wrapper.findAll('button[title="external-123"]')).toHaveLength(1)
+    expect(wrapper.text().match(/New API #/g)).toHaveLength(1)
+  })
+})

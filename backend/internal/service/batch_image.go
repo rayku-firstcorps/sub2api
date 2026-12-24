@@ -99,6 +99,8 @@ var (
 )
 
 type BatchImageJob struct {
+	NewAPIIdentity `json:"-"`
+
 	ID                int64
 	BatchID           string
 	UserID            int64
@@ -160,6 +162,8 @@ type BatchImageJob struct {
 }
 
 type CreateBatchImageJobParams struct {
+	NewAPIIdentity `json:"-"`
+
 	BatchID           string
 	UserID            int64
 	APIKeyID          *int64

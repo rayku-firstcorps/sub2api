@@ -137,12 +137,18 @@ func TestAdminUsageListRequestIDFilter(t *testing.T) {
 	repo := &adminUsageRepoCapture{}
 	router := newAdminUsageRequestTypeTestRouter(repo)
 
-	req := httptest.NewRequest(http.MethodGet, "/admin/usage?request_id=req-0123", nil)
+	req := httptest.NewRequest(http.MethodGet, "/admin/usage?request_id=req-0123&new_api_user_id=42&new_api_request_id=external-1", nil)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
 
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "req-0123", repo.listFilters.RequestID)
+	require.Equal(t, "external-1", repo.listFilters.NewAPIRequestID)
+	require.EqualValues(t, 42, repo.listFilters.NewAPIUserID)
+
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/usage?new_api_user_id=-42", nil))
+	require.Equal(t, http.StatusBadRequest, rec.Code)
 }
 
 func TestAdminUsageListInvalidExactTotal(t *testing.T) {

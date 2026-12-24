@@ -39,15 +39,17 @@ func (r *keywordFilterRepository) CreateLog(ctx context.Context, log *service.Ke
 INSERT INTO keyword_filter_logs (
     request_id, user_id, user_email, api_key_id, api_key_name, group_id, group_name,
     endpoint, provider, model, protocol, match_type, rule_name, matched_text,
-    input_excerpt, input_hash, action, block_status
+    input_excerpt, input_hash, action, block_status,
+    new_api_user_id, new_api_token_id, new_api_request_id
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7,
     $8, $9, $10, $11, $12, $13, $14,
-    $15, $16, $17, $18
+    $15, $16, $17, $18, $19, $20, $21
 ) RETURNING id, created_at`,
 		log.RequestID, userID, log.UserEmail, apiKeyID, log.APIKeyName, groupID, log.GroupName,
 		log.Endpoint, log.Provider, log.Model, log.Protocol, log.MatchType, log.RuleName, log.MatchedText,
 		log.InputExcerpt, log.InputHash, log.Action, log.BlockStatus,
+		log.NewAPIUserID, log.NewAPITokenID, log.NewAPIRequestID,
 	).Scan(&log.ID, &log.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("insert keyword filter log: %w", err)
@@ -78,6 +80,7 @@ func (r *keywordFilterRepository) ListLogs(ctx context.Context, filter service.K
 	queryArgs = append(queryArgs, params.Limit(), params.Offset())
 	rows, err := r.db.QueryContext(ctx, `
 SELECT
+    l.new_api_user_id, l.new_api_token_id, l.new_api_request_id,
     l.id, l.request_id, l.user_id, l.user_email, l.api_key_id, l.api_key_name, l.group_id, l.group_name,
     l.endpoint, l.provider, l.model, l.protocol, l.match_type, l.rule_name, l.matched_text,
     l.input_excerpt, l.input_hash, l.action, l.block_status, COALESCE(u.status, ''), l.created_at
@@ -97,6 +100,7 @@ LIMIT $`+fmt.Sprint(len(queryArgs)-1)+` OFFSET $`+fmt.Sprint(len(queryArgs)),
 		var item service.KeywordFilterLog
 		var userID, apiKeyID, groupID sql.NullInt64
 		if err := rows.Scan(
+			&item.NewAPIUserID, &item.NewAPITokenID, &item.NewAPIRequestID,
 			&item.ID,
 			&item.RequestID,
 			&userID,
@@ -191,9 +195,10 @@ func buildKeywordFilterLogWhere(filter service.KeywordFilterLogFilter) ([]string
 	}
 	if search := strings.TrimSpace(filter.Search); search != "" {
 		like := "%" + escapePostgresLike(search) + "%"
-		args = append(args, like, like, like, like, like, like)
-		idx := len(args) - 5
-		where = append(where, fmt.Sprintf("(l.request_id ILIKE $%d ESCAPE '\\' OR l.user_email ILIKE $%d ESCAPE '\\' OR l.api_key_name ILIKE $%d ESCAPE '\\' OR l.model ILIKE $%d ESCAPE '\\' OR l.rule_name ILIKE $%d ESCAPE '\\' OR l.input_excerpt ILIKE $%d ESCAPE '\\')", idx, idx+1, idx+2, idx+3, idx+4, idx+5))
+		add(`(l.new_api_request_id ILIKE $%[1]d OR l.new_api_user_id::text ILIKE $%[1]d
+			OR l.request_id ILIKE $%[1]d OR l.user_email ILIKE $%[1]d
+			OR l.api_key_name ILIKE $%[1]d OR l.model ILIKE $%[1]d
+			OR l.rule_name ILIKE $%[1]d OR l.input_excerpt ILIKE $%[1]d)`, like)
 	}
 	if filter.From != nil && !filter.From.IsZero() {
 		add("l.created_at >= $%d", *filter.From)

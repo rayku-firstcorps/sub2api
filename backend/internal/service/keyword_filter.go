@@ -138,6 +138,7 @@ type KeywordFilterDecision struct {
 }
 
 type KeywordFilterLog struct {
+	NewAPIIdentity
 	ID           int64     `json:"id"`
 	RequestID    string    `json:"request_id"`
 	UserID       *int64    `json:"user_id,omitempty"`
@@ -391,6 +392,7 @@ func (s *KeywordFilterService) Check(ctx context.Context, input KeywordFilterChe
 		inputHash = keywordFilterInputHash(joinedRaw)
 	}
 	log := s.buildLog(input, cfg, match, joinedRaw, inputHash)
+	log.NewAPIIdentity = NewAPIIdentityFromContext(ctx)
 	if err := s.repo.CreateLog(ctx, log); err != nil {
 		slog.Warn("keyword_filter.create_log_failed", "error", err)
 	}

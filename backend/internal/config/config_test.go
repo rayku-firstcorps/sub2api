@@ -2841,3 +2841,18 @@ func TestLoadSimpleModeAutoCreateDefaultGroups(t *testing.T) {
 		})
 	}
 }
+
+func TestNewAPIIdentitySecret(t *testing.T) {
+	resetViperWithJWTSecret(t)
+	const env = "GATEWAY_NEW_API_IDENTITY_SECRET"
+	for _, secret := range []string{"", strings.Repeat("a", 32)} {
+		t.Setenv(env, secret)
+		cfg, err := Load()
+		require.NoError(t, err)
+		require.Equal(t, secret, cfg.Gateway.NewAPIIdentitySecret)
+	}
+	t.Setenv(env, "too-short")
+	_, err := Load()
+	require.ErrorContains(t, err, "gateway.new_api_identity_secret")
+	require.NotContains(t, err.Error(), "too-short")
+}

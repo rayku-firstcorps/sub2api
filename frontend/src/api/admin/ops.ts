@@ -5,7 +5,7 @@
  */
 
 import { apiClient, buildGatewayUrl } from '../client'
-import type { PaginatedResponse } from '@/types'
+import type { NewAPIIdentity, PaginatedResponse } from '@/types'
 
 export type OpsQueryMode = 'auto' | 'raw' | 'preagg'
 
@@ -927,7 +927,7 @@ export interface OpsSystemLogSinkHealth {
   last_error?: string
 }
 
-export interface OpsErrorLog {
+export interface OpsErrorLog extends NewAPIIdentity {
   id: number
   created_at: string
 

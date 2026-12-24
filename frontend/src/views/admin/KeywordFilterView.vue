@@ -245,6 +245,7 @@
                     <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
                       <div>{{ row.user_email || '-' }}</div>
                       <div class="text-xs text-gray-400">{{ row.api_key_name || '-' }}</div>
+                      <NewAPIIdentity v-if="row.new_api_user_id" :identity="row" />
                     </td>
                     <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-700 dark:text-gray-300">{{ row.group_name || '-' }}</td>
                     <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
@@ -338,6 +339,7 @@
 </template>
 
 <script setup lang="ts">
+import NewAPIIdentity from '@/components/admin/NewAPIIdentity.vue'
 import { computed, defineComponent, h, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'

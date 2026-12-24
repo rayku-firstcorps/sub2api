@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/handler/dto"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/adminaccess"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
@@ -209,6 +210,28 @@ func (h *UsageHandler) List(c *gin.Context) {
 		StartTime:             startTime,
 		EndTime:               endTime,
 		ExactTotal:            exactTotal,
+	}
+
+	if rawUser, rawRequest := c.Query("new_api_user_id"), c.Query("new_api_request_id"); rawUser != "" || rawRequest != "" {
+		if adminaccess.RestrictedFromContext(c.Request.Context()) != nil {
+			response.Forbidden(c, "New API identity is restricted to full administrators")
+			return
+		}
+		if rawUser != "" {
+			id, err := strconv.ParseInt(rawUser, 10, 64)
+			if err != nil || id <= 0 {
+				response.BadRequest(c, "Invalid new_api_user_id")
+				return
+			}
+			filters.NewAPIUserID = id
+		}
+		if rawRequest != "" {
+			if len(rawRequest) > 64 || strings.TrimSpace(rawRequest) != rawRequest {
+				response.BadRequest(c, "Invalid new_api_request_id")
+				return
+			}
+			filters.NewAPIRequestID = rawRequest
+		}
 	}
 
 	records, result, err := h.usageService.ListWithFilters(c.Request.Context(), params, filters)

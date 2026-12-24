@@ -1049,6 +1049,9 @@ const (
 
 // GatewayConfig API网关相关配置
 type GatewayConfig struct {
+	// NewAPIIdentitySecret is a dedicated HMAC secret shared only with New API.
+	NewAPIIdentitySecret string `mapstructure:"new_api_identity_secret" json:"-"`
+
 	// MinOutputTokens is the minimum max_output_tokens used when
 	// converting Chat Completions or Anthropic requests to Responses.
 	MinOutputTokens int `mapstructure:"min_output_tokens"`
@@ -2657,6 +2660,7 @@ func setDefaults() {
 	viper.SetDefault("gateway.image_concurrency.max_waiting_requests", 100)
 	viper.SetDefault("gateway.antigravity_fallback_cooldown_minutes", 1)
 	viper.SetDefault("gateway.antigravity_extra_retries", 10)
+	viper.SetDefault("gateway.new_api_identity_secret", "")
 	viper.SetDefault("gateway.max_body_size", int64(256*1024*1024))
 	// Without explicit config or env, load() replaces this with a size derived
 	// from the memory limit (see autoRequestBodyMemoryBudget).
@@ -3486,6 +3490,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Idempotency.CleanupBatchSize <= 0 {
 		return fmt.Errorf("idempotency.cleanup_batch_size must be positive")
+	}
+	if secret := c.Gateway.NewAPIIdentitySecret; secret != "" && (len(secret) < 32 || strings.TrimSpace(secret) != secret) {
+		return fmt.Errorf("gateway.new_api_identity_secret must contain at least 32 bytes without surrounding whitespace")
 	}
 	if c.Gateway.MaxBodySize <= 0 {
 		return fmt.Errorf("gateway.max_body_size must be positive")

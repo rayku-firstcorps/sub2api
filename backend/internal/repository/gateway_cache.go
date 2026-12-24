@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -463,6 +464,13 @@ func (c *gatewayCache) SaveLiveCall(ctx context.Context, record *service.LiveCal
 		"inbound_endpoint": record.InboundEndpoint,
 		"attestation":      record.AttestationCiphertext,
 	}
+	if record.NewAPIUserID != nil {
+		raw, err := json.Marshal(record.NewAPIIdentity)
+		if err != nil {
+			return err
+		}
+		values["new_api_identity"] = string(raw)
+	}
 	key := liveCallKey(record.CallHash)
 	pipe := c.rdb.TxPipeline()
 	pipe.HSet(ctx, key, values)
@@ -485,7 +493,14 @@ func (c *gatewayCache) GetLiveCall(ctx context.Context, callHash string) (*servi
 	}
 	createdAt := time.UnixMilli(parseInt("created_at"))
 	expiresAt := time.UnixMilli(parseInt("expires_at"))
+	var identity service.NewAPIIdentity
+	if raw := values["new_api_identity"]; raw != "" {
+		if err := json.Unmarshal([]byte(raw), &identity); err != nil {
+			return nil, fmt.Errorf("decode live call New API identity: %w", err)
+		}
+	}
 	return &service.LiveCallRecord{
+		NewAPIIdentity:        identity,
 		CallID:                values["call_id"],
 		CallHash:              callHash,
 		AccountID:             parseInt("account_id"),

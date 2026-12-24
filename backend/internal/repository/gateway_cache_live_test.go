@@ -18,7 +18,9 @@ func TestGatewayCacheLiveCallIdentityAndController(t *testing.T) {
 	require.True(t, ok)
 	otherInstance, ok := NewGatewayCache(client).(service.LiveCallStore)
 	require.True(t, ok)
+	uid, request := int64(42), "newapi-live"
 	record := &service.LiveCallRecord{
+		NewAPIIdentity:        service.NewAPIIdentity{NewAPIUserID: &uid, NewAPIRequestID: &request},
 		CallID:                "call_secret",
 		CallHash:              HashLiveCallID("call_secret"),
 		AccountID:             11,
@@ -36,6 +38,7 @@ func TestGatewayCacheLiveCallIdentityAndController(t *testing.T) {
 
 	loaded, err := otherInstance.GetLiveCall(context.Background(), record.CallHash)
 	require.NoError(t, err)
+	require.Equal(t, record.NewAPIIdentity, loaded.NewAPIIdentity)
 	require.Equal(t, record.CallID, loaded.CallID)
 	require.Equal(t, record.AccountID, loaded.AccountID)
 	require.Equal(t, record.AttestationCiphertext, loaded.AttestationCiphertext)

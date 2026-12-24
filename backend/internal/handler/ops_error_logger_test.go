@@ -292,8 +292,11 @@ func TestOpsErrorLoggerMiddleware_DedicatedCyberSessionBlockRecordsExactlyOnce(t
 	h := &OpenAIGatewayHandler{opsService: ops}
 	apiKey := &service.APIKey{ID: 41, Key: "sk-dedicated-test"}
 	router := gin.New()
+	uid, request := int64(42), "newapi-req"
+	identity := service.NewAPIIdentity{NewAPIUserID: &uid, NewAPIRequestID: &request}
 	router.Use(OpsErrorLoggerMiddleware(ops))
 	router.POST("/v1/responses", func(c *gin.Context) {
+		c.Request = c.Request.WithContext(service.WithNewAPIIdentity(c.Request.Context(), identity))
 		h.enqueueCyberSessionBlockedOpsEntry(c, apiKey, "gpt-test", "session-block-hash")
 		c.JSON(http.StatusForbidden, gin.H{"error": gin.H{
 			"type": "permission_error", "code": "session_blocked_by_cyber_policy", "message": "blocked",
@@ -306,6 +309,7 @@ func TestOpsErrorLoggerMiddleware_DedicatedCyberSessionBlockRecordsExactlyOnce(t
 	require.Equal(t, http.StatusForbidden, recorder.Code)
 	require.Equal(t, int64(1), OpsErrorLogQueueLength())
 	job := <-opsErrorLogQueue
+	require.Equal(t, identity, job.entry.NewAPIIdentity)
 	require.Equal(t, "cyber_policy_session_blocked", job.entry.ErrorType)
 	require.Equal(t, http.StatusForbidden, job.entry.StatusCode)
 }
@@ -315,8 +319,11 @@ func TestOpsErrorLoggerMiddleware_OrdinaryPermissionStillRecords(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	ops := service.NewOpsService(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	router := gin.New()
+	uid, request := int64(42), "newapi-req"
+	identity := service.NewAPIIdentity{NewAPIUserID: &uid, NewAPIRequestID: &request}
 	router.Use(OpsErrorLoggerMiddleware(ops))
 	router.POST("/v1/responses", func(c *gin.Context) {
+		c.Request = c.Request.WithContext(service.WithNewAPIIdentity(c.Request.Context(), identity))
 		c.JSON(http.StatusForbidden, gin.H{"error": gin.H{
 			"type": "permission_error", "code": "permission_denied", "message": "denied",
 		}})
@@ -327,6 +334,7 @@ func TestOpsErrorLoggerMiddleware_OrdinaryPermissionStillRecords(t *testing.T) {
 
 	require.Equal(t, int64(1), OpsErrorLogQueueLength())
 	job := <-opsErrorLogQueue
+	require.Equal(t, identity, job.entry.NewAPIIdentity)
 	require.Equal(t, "permission_error", job.entry.ErrorType)
 	require.Equal(t, http.StatusForbidden, job.entry.StatusCode)
 }

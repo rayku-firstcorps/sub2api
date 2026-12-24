@@ -383,7 +383,9 @@ func TestKeywordFilterService_CheckRespectsSwitches(t *testing.T) {
 	}
 	repo.values[SettingKeyKeywordFilterEnabled] = "true"
 	repo.values[SettingKeyKeywordFilterConfig] = string(raw)
-	decision, err = svc.Check(context.Background(), KeywordFilterCheckInput{
+	uid, request := int64(42), "external-123"
+	identity := NewAPIIdentity{NewAPIUserID: &uid, NewAPIRequestID: &request}
+	decision, err = svc.Check(WithNewAPIIdentity(context.Background(), identity), KeywordFilterCheckInput{
 		Protocol: ContentModerationProtocolOpenAIChat,
 		Body:     []byte(`{"messages":[{"role":"user","content":"bad"}]}`),
 	})
@@ -395,6 +397,9 @@ func TestKeywordFilterService_CheckRespectsSwitches(t *testing.T) {
 	}
 	if len(logRepo.logs) != 1 {
 		t.Fatalf("expected one keyword filter log, got %d", len(logRepo.logs))
+	}
+	if logRepo.logs[0].NewAPIIdentity != identity {
+		t.Fatal("missing New API attribution for blocked request")
 	}
 }
 

@@ -55,9 +55,10 @@ INSERT INTO ops_error_logs (
   response_latency_ms,
   time_to_first_token_ms,
   created_at,
-  api_key_prefix
+  api_key_prefix,
+  new_api_user_id, new_api_token_id, new_api_request_id
 ) VALUES (
-  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38
+  $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41
 )`
 
 func NewOpsRepository(db *sql.DB) service.OpsRepository {
@@ -167,6 +168,7 @@ func opsInsertErrorLogArgs(input *service.OpsInsertErrorLogInput) []any {
 		opsNullInt64(input.TimeToFirstTokenMs),
 		input.CreatedAt,
 		opsNullString(input.APIKeyPrefix),
+		input.NewAPIUserID, input.NewAPITokenID, input.NewAPIRequestID,
 	}
 }
 
@@ -247,6 +249,7 @@ SELECT
   e.resolved_at,
   e.resolved_by_user_id,
   COALESCE(u2.email, ''),
+  e.new_api_user_id, e.new_api_token_id, e.new_api_request_id,
   COALESCE(e.client_request_id, ''),
   COALESCE(e.request_id, ''),
   COALESCE(e.error_message, ''),
@@ -317,6 +320,7 @@ LIMIT $` + itoa(len(args)+1) + ` OFFSET $` + itoa(len(args)+2)
 			&resolvedAt,
 			&resolvedBy,
 			&resolvedByName,
+			&item.NewAPIUserID, &item.NewAPITokenID, &item.NewAPIRequestID,
 			&item.ClientRequestID,
 			&item.RequestID,
 			&item.Message,
@@ -417,6 +421,7 @@ SELECT
   COALESCE(e.resolved, false),
   e.resolved_at,
   e.resolved_by_user_id,
+  e.new_api_user_id, e.new_api_token_id, e.new_api_request_id,
   COALESCE(e.client_request_id, ''),
   COALESCE(e.request_id, ''),
   COALESCE(e.error_message, ''),
@@ -491,6 +496,7 @@ LIMIT 1`
 		&out.Resolved,
 		&resolvedAt,
 		&resolvedBy,
+		&out.NewAPIUserID, &out.NewAPITokenID, &out.NewAPIRequestID,
 		&out.ClientRequestID,
 		&out.RequestID,
 		&out.Message,
@@ -999,7 +1005,7 @@ func buildOpsErrorLogsWhere(filter *service.OpsErrorLogFilter) (string, []any) {
 		like := "%" + q + "%"
 		args = append(args, like)
 		n := itoa(len(args))
-		clauses = append(clauses, "(e.request_id ILIKE $"+n+" OR e.client_request_id ILIKE $"+n+" OR e.error_message ILIKE $"+n+")")
+		clauses = append(clauses, "(e.request_id ILIKE $"+n+" OR e.client_request_id ILIKE $"+n+" OR e.error_message ILIKE $"+n+" OR e.new_api_request_id ILIKE $"+n+" OR e.new_api_user_id::text ILIKE $"+n+")")
 	}
 
 	if userQuery := strings.TrimSpace(filter.UserQuery); userQuery != "" {

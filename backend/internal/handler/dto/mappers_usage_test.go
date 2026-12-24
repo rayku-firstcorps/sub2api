@@ -360,3 +360,22 @@ func TestUsageLogFromService_PreservesHistoricalMissingImageSize(t *testing.T) {
 func f64Ptr(value float64) *float64 {
 	return &value
 }
+
+func TestNewAPIIdentityAdminOnly(t *testing.T) {
+	uid, token, request := int64(42), int64(86), "external-request"
+	log := &service.UsageLog{UserID: 11, NewAPIIdentity: service.NewAPIIdentity{
+		NewAPIUserID: &uid, NewAPITokenID: &token, NewAPIRequestID: &request,
+	}}
+	for _, item := range []any{log, UsageLogFromService(log)} {
+		data, err := json.Marshal(item)
+		require.NoError(t, err)
+		require.NotContains(t, string(data), "new_api_")
+		require.NotContains(t, string(data), request)
+	}
+	data, err := json.Marshal(UsageLogFromServiceAdmin(log))
+	require.NoError(t, err)
+	require.Contains(t, string(data), `"user_id":11`)
+	require.Contains(t, string(data), `"new_api_user_id":42`)
+	require.Contains(t, string(data), `"new_api_token_id":86`)
+	require.Contains(t, string(data), `"new_api_request_id":"external-request"`)
+}

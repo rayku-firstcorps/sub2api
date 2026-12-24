@@ -99,6 +99,7 @@ func TestUsageLogRepositoryCreateSyncRequestTypeAndLegacyFields(t *testing.T) {
 			sqlmock.AnyArg(), // billing_tier
 			sqlmock.AnyArg(), // billing_mode
 			sqlmock.AnyArg(), // account_stats_cost
+			nil, nil, nil,    // New API identity
 			sqlmock.AnyArg(), // upstream_request_id
 			sqlmock.AnyArg(), // session_id
 			sqlmock.AnyArg(), // request_context_json
@@ -199,6 +200,7 @@ func TestUsageLogRepositoryCreate_PersistsServiceTier(t *testing.T) {
 			sqlmock.AnyArg(), // billing_tier
 			sqlmock.AnyArg(), // billing_mode
 			sqlmock.AnyArg(), // account_stats_cost
+			nil, nil, nil,    // New API identity
 			sqlmock.AnyArg(), // upstream_request_id
 			sqlmock.AnyArg(), // session_id
 			sqlmock.AnyArg(), // request_context_json
@@ -879,6 +881,9 @@ func TestScanUsageLogRequestTypeAndLegacyFallback(t *testing.T) {
 			sql.NullString{},
 			sql.NullString{},
 			sql.NullFloat64{},
+			(*int64)(nil),    // new_api_user_id
+			(*int64)(nil),    // new_api_token_id
+			(*string)(nil),   // new_api_request_id
 			sql.NullString{}, // upstream_request_id
 			sql.NullString{},
 			sql.NullString{},
@@ -964,6 +969,9 @@ func TestScanUsageLogRequestTypeAndLegacyFallback(t *testing.T) {
 			sql.NullString{},  // billing_tier
 			sql.NullString{},  // billing_mode
 			sql.NullFloat64{}, // account_stats_cost
+			(*int64)(nil),     // new_api_user_id
+			(*int64)(nil),     // new_api_token_id
+			(*string)(nil),    // new_api_request_id
 			sql.NullString{},  // upstream_request_id
 			sql.NullString{},  // session_id
 			sql.NullString{},  // request_context_json
@@ -1032,6 +1040,9 @@ func TestScanUsageLogRequestTypeAndLegacyFallback(t *testing.T) {
 			sql.NullString{},  // billing_tier
 			sql.NullString{},  // billing_mode
 			sql.NullFloat64{}, // account_stats_cost
+			(*int64)(nil),     // new_api_user_id
+			(*int64)(nil),     // new_api_token_id
+			(*string)(nil),    // new_api_request_id
 			sql.NullString{},  // upstream_request_id
 			sql.NullString{},  // session_id
 			sql.NullString{},  // request_context_json
@@ -1100,6 +1111,9 @@ func TestScanUsageLogRequestTypeAndLegacyFallback(t *testing.T) {
 			sql.NullString{},  // billing_tier
 			sql.NullString{},  // billing_mode
 			sql.NullFloat64{}, // account_stats_cost
+			(*int64)(nil),     // new_api_user_id
+			(*int64)(nil),     // new_api_token_id
+			(*string)(nil),    // new_api_request_id
 			sql.NullString{},  // upstream_request_id
 			sql.NullString{},  // session_id
 			sql.NullString{},  // request_context_json

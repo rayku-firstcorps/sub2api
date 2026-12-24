@@ -32,7 +32,7 @@ func newSessionIDUsageLog(sessionID *string) *service.UsageLog {
 // arg slice / arg-type table so the five INSERT column lists stay in sync. session_id
 // is followed by request context, native compaction and cache TTL counts; created_at is last.
 func TestPrepareUsageLogInsert_SessionIDArgWiring(t *testing.T) {
-	require.Len(t, usageLogInsertArgTypes, 67, "arg-type table must include session_id, request context, native compaction and cache TTL counts")
+	require.Len(t, usageLogInsertArgTypes, 70, "arg-type table must include session_id, request context, native compaction and cache TTL counts")
 
 	sessionID := "sess-persisted-123"
 	prepared := prepareUsageLogInsert(newSessionIDUsageLog(&sessionID))

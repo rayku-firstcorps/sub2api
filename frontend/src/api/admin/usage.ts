@@ -82,6 +82,8 @@ export interface CreateUsageCleanupTaskRequest {
 }
 
 export interface AdminUsageQueryParams extends UsageQueryParams {
+  new_api_user_id?: number
+  new_api_request_id?: string
   user_id?: number
   exact_total?: boolean
   billing_mode?: string

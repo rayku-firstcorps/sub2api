@@ -41,6 +41,7 @@
               {{ t('admin.usage.userDeletedBadge') }}
             </span>
             <span class="ml-1 text-gray-500 dark:text-gray-400">#{{ row.user_id }}</span>
+            <NewAPIIdentity v-if="row.new_api_user_id" :identity="row" />
           </div>
         </template>
 
@@ -636,6 +637,7 @@
 </template>
 
 <script setup lang="ts">
+import NewAPIIdentity from '@/components/admin/NewAPIIdentity.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'

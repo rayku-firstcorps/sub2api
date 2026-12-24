@@ -407,6 +407,9 @@ func estimateOpsErrorLogJobBytes(entry *service.OpsInsertErrorLogInput) int64 {
 		len(entry.ErrorPhase) + len(entry.ErrorType) + len(entry.Severity) +
 		len(entry.ErrorMessage) + len(entry.ErrorBody) + len(entry.ErrorSource) +
 		len(entry.ErrorOwner) + len(entry.APIKeyPrefix)
+	if entry.NewAPIRequestID != nil {
+		size += len(*entry.NewAPIRequestID)
+	}
 	if entry.UpstreamErrorMessage != nil {
 		size += len(*entry.UpstreamErrorMessage)
 	}
@@ -1249,7 +1252,7 @@ func OpsErrorLoggerMiddleware(ops *service.OpsService) gin.HandlerFunc {
 
 			CreatedAt: time.Now(),
 		}
-		applyOpsLatencyFieldsFromContext(c, entry)
+		applyOpsRequestFieldsFromContext(c, entry)
 		applyOpsUpstreamFieldsFromContext(c, entry)
 		if parsed.StreamFailure {
 			if message := strings.TrimSpace(parsed.Message); message != "" {
@@ -1399,7 +1402,7 @@ func logOpsRecoveredUpstream(c *gin.Context, ops *service.OpsService, finalStatu
 	if clientIP := strings.TrimSpace(ip.GetClientIP(c)); clientIP != "" {
 		entry.ClientIP = &clientIP
 	}
-	applyOpsLatencyFieldsFromContext(c, entry)
+	applyOpsRequestFieldsFromContext(c, entry)
 	enqueueOpsErrorLog(ops, entry)
 }
 
@@ -1563,7 +1566,7 @@ func logOpsStreamErrorValue(c *gin.Context, ops *service.OpsService, wireStatus 
 
 		CreatedAt: time.Now(),
 	}
-	applyOpsLatencyFieldsFromContext(c, entry)
+	applyOpsRequestFieldsFromContext(c, entry)
 	if !streamErr.RequestScoped {
 		applyOpsUpstreamFieldsFromContext(c, entry)
 	}
@@ -1668,9 +1671,12 @@ func isTokenCountRequestPath(path string) bool {
 	return strings.Contains(path, "/count_tokens") || strings.Contains(path, "/responses/input_tokens")
 }
 
-func applyOpsLatencyFieldsFromContext(c *gin.Context, entry *service.OpsInsertErrorLogInput) {
+func applyOpsRequestFieldsFromContext(c *gin.Context, entry *service.OpsInsertErrorLogInput) {
 	if c == nil || entry == nil {
 		return
+	}
+	if c.Request != nil {
+		entry.NewAPIIdentity = service.NewAPIIdentityFromContext(c.Request.Context())
 	}
 	entry.AuthLatencyMs = getContextLatencyMs(c, service.OpsAuthLatencyMsKey)
 	entry.RoutingLatencyMs = getContextLatencyMs(c, service.OpsRoutingLatencyMsKey)

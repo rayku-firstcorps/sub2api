@@ -19,6 +19,7 @@
           <div class="mt-1 break-all font-mono text-sm font-medium text-gray-900 dark:text-white">
             {{ requestId || '—' }}
           </div>
+          <NewAPIIdentity v-if="detail.new_api_user_id" :identity="detail" />
         </div>
 
         <div class="rounded-xl bg-gray-50 p-4 dark:bg-dark-900">
@@ -225,6 +226,7 @@
 </template>
 
 <script setup lang="ts">
+import NewAPIIdentity from '@/components/admin/NewAPIIdentity.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'

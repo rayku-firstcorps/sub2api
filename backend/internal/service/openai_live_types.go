@@ -50,6 +50,7 @@ type LiveCallIdentity struct {
 }
 
 type LiveCallRecord struct {
+	NewAPIIdentity  `json:"-"`
 	CallID          string
 	CallHash        string
 	AccountID       int64

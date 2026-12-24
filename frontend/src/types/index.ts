@@ -1903,7 +1903,13 @@ export interface UsageLogAccountSummary {
   name: string
 }
 
-export interface AdminUsageLog extends UsageLog {
+export interface NewAPIIdentity {
+  new_api_user_id?: number
+  new_api_token_id?: number
+  new_api_request_id?: string
+}
+
+export interface AdminUsageLog extends UsageLog, NewAPIIdentity {
   upstream_model?: string | null
   upstream_reasoning_effort?: string | null
   upstream_response_model?: string | null

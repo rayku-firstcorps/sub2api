@@ -282,6 +282,7 @@ func (s *BatchImagePublicService) Submit(ctx context.Context, owner BatchImageOw
 		HoldID:                  &holdID,
 		IdempotencyKey:          batchImageOptionalStringPtr(idempotencyKey),
 		RequestHash:             batchImageStringPtr(requestHash),
+		NewAPIIdentity:          NewAPIIdentityFromContext(ctx),
 		SessionID:               normalized.SessionID,
 	})
 	if err != nil {

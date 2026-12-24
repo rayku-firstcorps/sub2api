@@ -62,6 +62,7 @@ type OpsRepository interface {
 }
 
 type OpsInsertErrorLogInput struct {
+	NewAPIIdentity
 	RequestID       string
 	ClientRequestID string
 

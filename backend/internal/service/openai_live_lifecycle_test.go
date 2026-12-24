@@ -266,7 +266,9 @@ func TestRunLiveControllerClosesExpiredSession(t *testing.T) {
 }
 
 func TestFinalizeLiveCallIsIdempotentAndWritesZeroUsage(t *testing.T) {
+	uid, request := int64(42), "newapi-live"
 	record := &LiveCallRecord{
+		NewAPIIdentity:  NewAPIIdentity{NewAPIUserID: &uid, NewAPIRequestID: &request},
 		CallID:          "call_secret",
 		CallHash:        hashLiveCallID("call_secret"),
 		AccountID:       11,
@@ -301,6 +303,7 @@ func TestFinalizeLiveCallIsIdempotentAndWritesZeroUsage(t *testing.T) {
 	log := usageRepo.logs[0]
 	usageRepo.mu.Unlock()
 	require.Equal(t, RequestTypeLive, log.RequestType)
+	require.Equal(t, record.NewAPIIdentity, log.NewAPIIdentity)
 	require.Equal(t, record.CallHash, log.RequestID)
 	require.NotEqual(t, record.CallID, log.RequestID)
 	require.NotNil(t, log.DurationMs)

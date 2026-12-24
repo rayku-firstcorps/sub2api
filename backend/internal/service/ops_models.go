@@ -23,6 +23,7 @@ type OpsSystemLog struct {
 }
 
 type OpsErrorLog struct {
+	NewAPIIdentity
 	ID        int64     `json:"id"`
 	CreatedAt time.Time `json:"created_at"`
 

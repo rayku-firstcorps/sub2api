@@ -1,4 +1,5 @@
 import { apiClient } from '../client'
+import type { NewAPIIdentity } from '@/types'
 
 export type ModerationMode = 'off' | 'observe' | 'pre_block'
 export type ModerationEngine = 'openai' | 'typesafe'
@@ -309,7 +310,7 @@ export interface UpdateKeywordFilterConfig {
   hit_retention_days?: number
 }
 
-export interface KeywordFilterLog {
+export interface KeywordFilterLog extends NewAPIIdentity {
   id: number
   request_id: string
   user_id: number | null

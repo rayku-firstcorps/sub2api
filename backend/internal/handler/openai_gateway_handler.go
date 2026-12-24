@@ -217,6 +217,9 @@ func usageRecordContext(parent context.Context, base context.Context) context.Co
 	if parent == nil {
 		return base
 	}
+	if identity := service.NewAPIIdentityFromContext(parent); identity.NewAPIUserID != nil {
+		base = service.WithNewAPIIdentity(base, identity)
+	}
 	if clientRequestID, _ := parent.Value(ctxkey.ClientRequestID).(string); strings.TrimSpace(clientRequestID) != "" {
 		base = context.WithValue(base, ctxkey.ClientRequestID, strings.TrimSpace(clientRequestID))
 	}
@@ -4222,6 +4225,7 @@ const cyberPolicyRecordedKey = "ops_cyber_recorded"
 // cyberPolicyOpsErrorMeta carries request-scoped fields captured outside the
 // async goroutine for building the cyber ops_error_logs entry.
 type cyberPolicyOpsErrorMeta struct {
+	service.NewAPIIdentity
 	RequestID       string
 	ClientRequestID string
 	Platform        string
@@ -4246,6 +4250,7 @@ type cyberPolicyOpsErrorMeta struct {
 func buildCyberPolicyOpsErrorEntry(meta cyberPolicyOpsErrorMeta, mark *service.CyberPolicyMark) *service.OpsInsertErrorLogInput {
 	rt := int16(service.RequestTypeCyberBlocked)
 	entry := &service.OpsInsertErrorLogInput{
+		NewAPIIdentity:    meta.NewAPIIdentity,
 		RequestID:         meta.RequestID,
 		ClientRequestID:   meta.ClientRequestID,
 		Platform:          meta.Platform,
@@ -4294,6 +4299,7 @@ const cyberSessionBlockedClientMsg = "该会话已被网络安全策略屏蔽，
 func buildCyberSessionBlockedOpsEntry(meta cyberPolicyOpsErrorMeta) *service.OpsInsertErrorLogInput {
 	rt := int16(service.RequestTypeCyberBlocked)
 	entry := &service.OpsInsertErrorLogInput{
+		NewAPIIdentity:    meta.NewAPIIdentity,
 		RequestID:         meta.RequestID,
 		ClientRequestID:   meta.ClientRequestID,
 		Platform:          meta.Platform,
@@ -4442,6 +4448,7 @@ func (h *OpenAIGatewayHandler) enqueueCyberSessionBlockedOpsEntry(c *gin.Context
 	if c.Request != nil {
 		requestCtx = c.Request.Context()
 	}
+	meta.NewAPIIdentity = service.NewAPIIdentityFromContext(requestCtx)
 	meta.Platform = resolveOpsPlatform(requestCtx, apiKey, guessPlatformFromPath(meta.RequestPath))
 	if c.Request != nil {
 		meta.ClientRequestID, _ = c.Request.Context().Value(ctxkey.ClientRequestID).(string)
@@ -4527,6 +4534,7 @@ func (h *OpenAIGatewayHandler) recordCyberPolicyIfMarked(c *gin.Context, apiKey 
 		apiKeyPrefix = keyPrefix(apiKey.Key, 8)
 	}
 	opsMeta := cyberPolicyOpsErrorMeta{
+		NewAPIIdentity:  service.NewAPIIdentityFromContext(requestCtx),
 		RequestID:       requestID,
 		ClientRequestID: clientRequestID,
 		Platform:        platform,
@@ -4575,7 +4583,7 @@ func (h *OpenAIGatewayHandler) recordCyberPolicyIfMarked(c *gin.Context, apiKey 
 			})
 		}
 		if forwardErrored && gwSvc != nil {
-			gwSvc.RecordCyberPolicyUsageLog(ctx, service.CyberPolicyUsageInput{
+			gwSvc.RecordCyberPolicyUsageLog(service.WithNewAPIIdentity(ctx, opsMeta.NewAPIIdentity), service.CyberPolicyUsageInput{
 				APIKey:             apiKey,
 				Account:            account,
 				Subscription:       subscription,
